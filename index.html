@@ -213,6 +213,56 @@ function shader(t,s){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileS
  if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));return h}
 const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,VS));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const U={};for(let i=0;i<gl.getProgramParameter(prog,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(prog,i).name;U[n]=gl.getUniformLocation(prog,n)}
+/* FORMA CLARITY METHOD: at rest the clean original picture shows (crossfade);
+   mouse energy / morph flight fades it out and particles take over. Never particles-only at rest. */
+const imgProg=gl.createProgram();
+gl.attachShader(imgProg,shader(gl.VERTEX_SHADER,`#version 300 es
+precision highp float;in vec2 aXY;uniform float uYaw,uPitch,uZoom,uAspect,uTime,uEnergy;uniform vec4 uBrush;
+out vec2 vUv;
+void main(){vec3 pos=vec3(aXY,0.);vUv=aXY*.5+.5;vUv.y=1.-vUv.y;
+ vec2 bd=pos.xy-uBrush.xy;pos.xy+=uBrush.zw*exp(-dot(bd,bd)*7.)*2.2*uEnergy;
+ pos.xy+=vec2(sin(uTime*.6+pos.y*4.),cos(uTime*.5+pos.x*4.))*.0025;
+ float cy=cos(uYaw),sy=sin(uYaw),cp=cos(uPitch),sp=sin(uPitch);
+ pos=vec3(cy*pos.x+sy*pos.z,pos.y,-sy*pos.x+cy*pos.z);
+ pos=vec3(pos.x,cp*pos.y-sp*pos.z,sp*pos.y+cp*pos.z);
+ float persp=uZoom*1.55/(1.9-pos.z*.45);vec2 q=pos.xy*persp*.8;
+ q.x*=uAspect>1.?1./uAspect:1.;q.y*=uAspect<1.?uAspect:1.;
+ gl_Position=vec4(q,.9,1.);}`));
+gl.attachShader(imgProg,shader(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec2 vUv;uniform sampler2D uTex;uniform float uShow;out vec4 o;
+void main(){vec4 c=texture(uTex,vUv);o=vec4(c.rgb,c.a*uShow);}`));
+gl.linkProgram(imgProg);
+const IU={};for(let i=0;i<gl.getProgramParameter(imgProg,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(imgProg,i).name;IU[n]=gl.getUniformLocation(imgProg,n)}
+const quadBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+let imgTex=null,imgPic=null;
+function drawRestImage(t,mix,brushK){
+ const pic=S1.pics[S1.cur];if(!pic)return;
+ if(imgPic!==pic){imgPic=pic;if(imgTex)gl.deleteTexture(imgTex);imgTex=gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D,imgTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic.canvas);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
+ const flight=mix<1?Math.pow(mix,3):1;
+ const show=.9*flight*(1-Math.min(1,brushK)*.92);
+ if(show<.01)return;
+ gl.useProgram(imgProg);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);
+ const loc=gl.getAttribLocation(imgProg,"aXY");gl.enableVertexAttribArray(loc);
+ gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,imgTex);gl.uniform1i(IU.uTex,0);
+ gl.uniform1f(IU.uShow,show);gl.uniform1f(IU.uTime,t);
+ gl.uniform1f(IU.uEnergy,Math.min(1,brushK));
+ gl.uniform1f(IU.uYaw,S1.yaw+Math.sin(t*.11)*.035);
+ gl.uniform1f(IU.uPitch,S1.pitch+Math.cos(t*.09)*.02);
+ gl.uniform1f(IU.uZoom,S1.zoom);gl.uniform1f(IU.uAspect,innerWidth/innerHeight);
+ gl.uniform4f(IU.uBrush,S1.brush.x,S1.brush.y,S1.brush.dx,S1.brush.dy);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+ gl.disableVertexAttribArray(loc);gl.useProgram(prog);
+ const sl=gl.getAttribLocation(prog,"aSeed");gl.bindBuffer(gl.ARRAY_BUFFER,bufs.aSeed);
+ gl.enableVertexAttribArray(sl);gl.vertexAttribPointer(sl,1,gl.FLOAT,false,0,0);
+ gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR)}
 const bufs={};
 function buf(name,data,size){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
  const loc=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);bufs[name]=b}
@@ -273,6 +323,7 @@ function frame(){requestAnimationFrame(frame);if(globalThis.__modelOpen)return;c
  const lampAge=t-S1.lamp.t,lampStr=Math.max(0,Math.exp(-lampAge/.45)-Math.exp(-lampAge/.02))*1.4;
  const scanP=t%8/8,scanOn=S1.draw.scan&&scanP<.7?Math.pow(Math.sin(Math.PI*scanP/.7),.6):0;
  const brushAge=t-S1.brush.t,brushK=Math.exp(-brushAge*2.2);
+ drawRestImage(t,mix,brushK);
  const passes=S1.draw.trails?[.45,.22,0]:[0];
  for(const ghost of passes){
   gl.uniform1f(U.uMix,clamp(mix-ghost*.12,0,1));gl.uniform1f(U.uTime,t-ghost*.26);

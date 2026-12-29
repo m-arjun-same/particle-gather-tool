@@ -35,7 +35,7 @@ void main(){vec3 p=aPos;
  gl_PointSize=uPx*(0.8+0.5*fract(aSeed*13.));}`));
 mg.attachShader(mProg,mShader(mg.FRAGMENT_SHADER,`#version 300 es
 precision highp float;in vec3 vNor;in vec2 vUv;in vec3 vCol;in vec3 vPos;
-uniform sampler2D uTex;uniform float uMode;out vec4 o;
+uniform sampler2D uTex;uniform float uMode,uAlpha;out vec4 o;
 void main(){if(uMode>0.5&&uMode<1.5&&length(gl_PointCoord*2.-1.)>1.)discard;
  vec3 base=uMode>0.5?vCol*1.3:texture(uTex,vUv).rgb;
  vec3 n=normalize(vNor);if(!gl_FrontFacing)n=-n;
@@ -43,7 +43,7 @@ void main(){if(uMode>0.5&&uMode<1.5&&length(gl_PointCoord*2.-1.)>1.)discard;
  float spec=pow(max(dot(reflect(-L,n),vec3(0,0,1)),0.),36.)*.35;
  vec3 col=base*(.48+.68*dif)+spec;
  if(uMode>1.5)col=vec3(.55,.85,.9)*(.4+.6*dif);
- o=vec4(col,1.);}`));
+ o=vec4(col,uAlpha);}`));
 mg.linkProgram(mProg);mg.useProgram(mProg);
 const MU={};for(let i=0;i<mg.getProgramParameter(mProg,mg.ACTIVE_UNIFORMS);i++){
  const n=mg.getActiveUniform(mProg,i).name;MU[n]=mg.getUniformLocation(mProg,n)}
@@ -176,9 +176,15 @@ function mFrame(){if(!MV.open)return;MV.raf=requestAnimationFrame(mFrame);
  mg.uniform1f(MU.uMode,MV.mode==="particles"?1:MV.mode==="wire"?2:0);
  mg.uniform1f(MU.uTime,performance.now()/1e3);
  mg.uniform2f(MU.uMouse,MV.mouse.x,MV.mouse.y);mg.uniform1f(MU.uWake,MV.wake||0);mg.uniform1f(MU.uPx,(MOBILE?3.4:4.3)*dpr);
- mg.uniform1i(MU.uTex,0);
+ mg.uniform1i(MU.uTex,0);mg.uniform1f(MU.uAlpha,1);
  if(!MV.mesh)return;
- if(MV.mode==="particles"){if(MV.bound!=="p"){bindSet(MV.particles,true);MV.bound="p"}mg.drawArrays(mg.POINTS,0,MV.particles.count)}
+ if(MV.mode==="particles"){if(MV.bound!=="p"){bindSet(MV.particles,true);MV.bound="p"}mg.drawArrays(mg.POINTS,0,MV.particles.count);
+  /* FORMA CLARITY: clean textured object at rest; mouse wake fades it, liquid particles take over */
+  const show=.94*(1-Math.min(1,MV.wake||0));
+  if(show>.02){bindSet(MV.mesh,false);MV.bound="m";mg.uniform1f(MU.uMode,0);mg.uniform1f(MU.uAlpha,show);
+   mg.enable(mg.BLEND);mg.blendFunc(mg.SRC_ALPHA,mg.ONE_MINUS_SRC_ALPHA);mg.depthMask(false);
+   mg.drawElements(mg.TRIANGLES,MV.mesh.idx.length,mg.UNSIGNED_INT,0);
+   mg.depthMask(true);mg.disable(mg.BLEND);mg.uniform1f(MU.uAlpha,1)}}
  else if(MV.mode==="wire"){if(MV.bound!=="w"){bindSet(MV.mesh,false);
    if(!MV.mesh.wire){const w=new Uint32Array(MV.mesh.idx.length*2);
     for(let i=0,j=0;i<MV.mesh.idx.length;i+=3){w[j++]=MV.mesh.idx[i];w[j++]=MV.mesh.idx[i+1];
