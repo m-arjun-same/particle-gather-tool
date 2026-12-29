@@ -6,9 +6,9 @@ const MV={open:false,yaw:.5,pitch:.25,zoom:1,auto:true,mode:"particles",thick:.8
  mouse:{x:9,y:9},pic:null};
 const mc=document.createElement("canvas");mc.id="mc";
 const mwrap=document.createElement("div");mwrap.id="modelView";mwrap.hidden=true;
-mwrap.innerHTML=`<div class="mv-head"><div><div class="mv-name">TOTAL PARTICLE OBJECT <span>V2</span></div>
+mwrap.innerHTML=`<div class="mv-head glass"><div><div class="mv-name">TOTAL PARTICLE OBJECT <span>V2</span></div>
 <div class="mv-status" id="mvStatus"></div></div><button id="mvClose">✕ CLOSE</button></div>
-<div class="mv-bar">
+<div class="mv-bar glass">
  <button data-m="particles" class="on">PARTICLES</button><button data-m="solid">SOLID</button><button data-m="wire">WIREFRAME</button>
  <button id="mvSpin" class="on">AUTO ROTATE</button>
  <label>THICKNESS<input type="range" id="mvThick" min="20" max="160" value="85"></label>
