@@ -1,7 +1,7 @@
 "use strict";
 /* TOTAL 3D MODEL v2 — closed solid from one picture.
    Front surface from depth, back surface mirrored, side walls on silhouette = watertight.
-   Forma lesson applied: solid clean texture at rest, particles only as a skin mode. */
+*/
 const MV={open:false,yaw:.5,pitch:.25,zoom:1,auto:true,mode:"particles",thick:.85,cut:30,mesh:null,raf:0,
  mouse:{x:9,y:9},pic:null};
 const mc=document.createElement("canvas");mc.id="mc";
@@ -14,7 +14,7 @@ mwrap.innerHTML=`<div class="mv-head glass"><div><div class="mv-name">TOTAL PART
  <label>THICKNESS<input type="range" id="mvThick" min="20" max="160" value="85"></label>
  <label>BG CUT<input type="range" id="mvCut" min="8" max="90" value="30"></label>
  <button id="mvObj">EXPORT OBJ</button><button id="mvPng">EXPORT PNG</button>
-</div><div class="mv-hint">DRAG TO TURN FULL 360° · SCROLL TO ZOOM · FRONT + BACK + SIDES IN PARTICLES · MOVE MOUSE = LIQUID WAKE</div>`;
+</div><div class="mv-hint">DRAG TO TURN FULL 360° · SCROLL TO ZOOM · FRONT + BACK + SIDES IN PARTICLES · DRAG TO TURN</div>`;
 mwrap.appendChild(mc);document.body.appendChild(mwrap);
 const mg=mc.getContext("webgl2",{antialias:true,preserveDrawingBuffer:true});
 function mShader(t,s){const h=mg.createShader(t);mg.shaderSource(h,s);mg.compileShader(h);
@@ -22,15 +22,10 @@ function mShader(t,s){const h=mg.createShader(t);mg.shaderSource(h,s);mg.compile
 const mProg=mg.createProgram();
 mg.attachShader(mProg,mShader(mg.VERTEX_SHADER,`#version 300 es
 precision highp float;in vec3 aPos;in vec3 aNor;in vec2 aUv;in vec3 aCol;in float aSeed;
-uniform mat4 uM;uniform float uMode,uTime,uWake,uPx;uniform vec2 uMouse;
+uniform mat4 uM;uniform float uMode,uTime,uPx;uniform vec2 uMouse;
 out vec3 vNor;out vec2 vUv;out vec3 vCol;out vec3 vPos;
 void main(){vec3 p=aPos;
- if(uMode>0.5&&uMode<1.5){vec2 d=p.xy-uMouse;float e=exp(-dot(d,d)*5.)*uWake;
-  vec2 tang=vec2(-d.y,d.x);
-  p.xy+=(normalize(d+vec2(.001))*1.25+tang*1.45)*e*.14;
-  p.z+=e*.08*sin(uTime*3.+aSeed*40.);
-  float cyc=fract(uTime*.012*(.5+fract(aSeed*7.))+aSeed);
-  p.x+=smoothstep(.1,.9,p.x)*cyc*.05;p.y+=sin(uTime*.8+aSeed*50.)*.004;}
+ if(uMode>0.5&&uMode<1.5){float cyc=fract(uTime*.012*(.5+fract(aSeed*7.))+aSeed);p.x+=smoothstep(.1,.9,p.x)*cyc*.05;p.y+=sin(uTime*.8+aSeed*50.)*.004;}
  vec4 wp=uM*vec4(p,1.);gl_Position=wp;vPos=p;vNor=mat3(uM)*aNor;vUv=aUv;vCol=aCol;
  gl_PointSize=uPx*(0.8+0.5*fract(aSeed*13.));}`));
 mg.attachShader(mProg,mShader(mg.FRAGMENT_SHADER,`#version 300 es
@@ -171,20 +166,14 @@ function mFrame(){if(!MV.open)return;MV.raf=requestAnimationFrame(mFrame);
  mg.clearColor(light?.957:.02,light?.957:.02,light?.945:.024,1);
  mg.clear(mg.COLOR_BUFFER_BIT|mg.DEPTH_BUFFER_BIT);
  mg.enable(mg.DEPTH_TEST);mg.disable(mg.BLEND);
- if(MV.auto)MV.yaw+=.008;MV.wake=(MV.wake||0)*.94;
+ if(MV.auto)MV.yaw+=.008;
  mg.uniformMatrix4fv(MU.uM,false,mat4());
  mg.uniform1f(MU.uMode,MV.mode==="particles"?1:MV.mode==="wire"?2:0);
  mg.uniform1f(MU.uTime,performance.now()/1e3);
- mg.uniform2f(MU.uMouse,MV.mouse.x,MV.mouse.y);mg.uniform1f(MU.uWake,MV.wake||0);mg.uniform1f(MU.uPx,(MOBILE?3.4:4.3)*dpr);
+ mg.uniform2f(MU.uMouse,MV.mouse.x,MV.mouse.y);mg.uniform1f(MU.uPx,(MOBILE?3.4:4.3)*dpr);
  mg.uniform1i(MU.uTex,0);mg.uniform1f(MU.uAlpha,1);
  if(!MV.mesh)return;
- if(MV.mode==="particles"){if(MV.bound!=="p"){bindSet(MV.particles,true);MV.bound="p"}mg.drawArrays(mg.POINTS,0,MV.particles.count);
-  /* FORMA CLARITY: clean textured object at rest; mouse wake fades it, liquid particles take over */
-  const show=.94*(1-Math.min(1,MV.wake||0));
-  if(show>.02){bindSet(MV.mesh,false);MV.bound="m";mg.uniform1f(MU.uMode,0);mg.uniform1f(MU.uAlpha,show);
-   mg.enable(mg.BLEND);mg.blendFunc(mg.SRC_ALPHA,mg.ONE_MINUS_SRC_ALPHA);mg.depthMask(false);
-   mg.drawElements(mg.TRIANGLES,MV.mesh.idx.length,mg.UNSIGNED_INT,0);
-   mg.depthMask(true);mg.disable(mg.BLEND);mg.uniform1f(MU.uAlpha,1)}}
+ if(MV.mode==="particles"){if(MV.bound!=="p"){bindSet(MV.particles,true);MV.bound="p"}mg.drawArrays(mg.POINTS,0,MV.particles.count)}
  else if(MV.mode==="wire"){if(MV.bound!=="w"){bindSet(MV.mesh,false);
    if(!MV.mesh.wire){const w=new Uint32Array(MV.mesh.idx.length*2);
     for(let i=0,j=0;i<MV.mesh.idx.length;i+=3){w[j++]=MV.mesh.idx[i];w[j++]=MV.mesh.idx[i+1];

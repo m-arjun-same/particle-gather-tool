@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Particle Forge — image to total particle object</title>
-<meta name="description" content="Upload any image. Forge it into a living total particle object — front, back and sides — clear at rest, liquid under your hand.">
-<meta property="og:title" content="Particle Forge"><meta property="og:description" content="Image to total particle object. Front, back, sides. Clear at rest, liquid under your hand.">
+<meta name="description" content="Upload any image. Forge it into a living total particle object — front, back and sides — front, back and sides in particles.">
+<meta property="og:title" content="Particle Forge"><meta property="og:description" content="Image to total particle object. Front, back, sides. Front, back and sides in particles.">
 <meta property="og:image" content="https://m-arjun-same.github.io/particle-gather-tool/og.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://m-arjun-same.github.io/particle-gather-tool/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -100,7 +100,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 <canvas id="c" aria-label="Particle object. Drag to turn, scroll to zoom."></canvas><canvas id="hud"></canvas>
 <header class="top glass ui">
  <div class="logo"><i>⬢</i>PARTICLE&nbsp;<span>FORGE</span></div>
- <div class="hint" id="hint">DROP ANY IMAGE · CLEAR AT REST · LIQUID UNDER YOUR HAND · SPACE = NEXT</div>
+ <div class="hint" id="hint">DROP ANY IMAGE · SPACE = NEXT · S = LIGHT</div>
  <div class="acts"><button id="paperBtn" title="Dark / light (B)" aria-label="Switch paper"></button>
  <button class="chip" id="fsBtn">FULLSCREEN</button><button class="chip" id="creditsBtn">CREDITS</button></div>
 </header>
@@ -139,7 +139,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 <div class="toast glass" id="toast" hidden></div>
 <input type="file" id="fileImg" accept="image/*" multiple>
 <div class="credits" id="credits" hidden><div class="cr-box glass"><div class="cr-head"><span>CREDITS</span><button id="crClose">CLOSE</button></div>
-<p>Particle Forge is our own-code tool by Mind Curator Studio. It combines two studied ideas: Gather 聚 by DAO (image built correctly in particles with depth) and Forma (clean image at rest, liquid particles under the hand) — then builds the total object: front, back and sides. Credit Gather · 聚 by DAO for the original idea if you share work made here.</p>
+<p>Particle Forge is our own-code tool by Mind Curator Studio. Built after studying Gather 聚 by DAO (image built correctly in particles with depth) — then it builds the total object: front, back and sides. Credit Gather · 聚 by DAO for the original idea if you share work made here.</p>
 <p>Optional AI DEPTH uses Depth Anything V2 Small (Apache-2.0) via ONNX Runtime Web (MIT), loaded from public CDNs only when you press it. Your pictures never leave this browser.</p></div></div>
 <script src="engine.js"></script><script src="model.js"></script>
 <script>document.getElementById("modelBtn").onclick=openModel;
